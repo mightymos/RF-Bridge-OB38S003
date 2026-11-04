@@ -34,7 +34,7 @@
 
 
 // use hardware with a second uart as logging output (e.g., EFM8BB52)
-//#define UART_LOGGING_ENABLED
+#define UART_LOGGING_ENABLED
 
 // used to mirror rf 433 mhz receive and transmit signals
 // for comparison of signal timings to comparator measured values
@@ -42,5 +42,8 @@
 // we also use up code space by including debug functions
 //#define DEBUG_PINS_ENABLED
 
+
+// enable reset on stack overflow
+#define STACK_DEBUG_ENABLED
 
 #endif // _PROJECT_DEFS_H

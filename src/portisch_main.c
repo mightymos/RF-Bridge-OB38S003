@@ -159,6 +159,36 @@ unsigned char __sdcc_external_startup(void)
 
 #endif
 
+#if defined(TARGET_MCU_EFM8BB52) && defined(STACK_DEBUG_ENABLED)
+
+// believe the stack is placed after RAM based on reading .map file
+#define STACK_LIMIT_ADDRESS 0xFF
+#define CANARY_VALUE        0xAA
+	
+void init_stack_canary(void)
+{
+	// set uppper address to canary value
+	*((volatile __idata unsigned char *)STACK_LIMIT_ADDRESS) = CANARY_VALUE;
+}
+
+void check_stack_canary(void)
+{
+	// periodically check
+	if (*((volatile __idata unsigned char *)STACK_LIMIT_ADDRESS) != CANARY_VALUE)
+	{
+		// we should possibly add a reset check
+		reset_mcu();
+	}
+}
+
+void force_stack_canary_failure(void)
+{
+	// set uppper address to canary value
+	*((volatile __idata unsigned char *)STACK_LIMIT_ADDRESS) = 0x00;
+}
+
+#endif
+
 
 // perform standard decoding, code sniffing, and transmission, etc. as per this byte format:
 // https://github.com/Portisch/RF-Bridge-EFM8BB1/wiki
@@ -721,8 +751,14 @@ void main (void)
     printf_tiny("%s\r\n", __TIME__);
     printf_tiny("%s\r\n", __FILE__);
     
+	// at one time we were considering that some loops get optimized when NUM_OF_PROTOCOLS=1
+	// so this was useful information
     printf_tiny("# of protocols: %d\r\n", NUM_OF_PROTOCOLS);
-    
+	
+	// useful mainly with stack debug enabled
+	printf_tiny("reset source: 0x%x\r\n", RSTSRC);
+	
+	//
     printf_tiny("booting...\r\n");
 
 #endif
@@ -731,6 +767,11 @@ void main (void)
 	// now we explicitly enable
     enable_watchdog();
 	
+#if defined(TARGET_MCU_EFM8BB52) && defined(STACK_DEBUG_ENABLED)
+
+	init_stack_canary();
+	
+#endif
     
     // main loop
 	while (true)
@@ -738,6 +779,16 @@ void main (void)
 		// reset Watch Dog Timer
 		refresh_watchdog();
         
+#if defined(TARGET_MCU_EFM8BB52) && defined(STACK_DEBUG_ENABLED)
+
+		// resets microcontroller if stack canary does not match value expected
+		check_stack_canary();
+		
+		// force failure
+		//force_stack_canary_failure();
+		//check_stack_canary();
+		
+#endif
 
 #if 1
 		// check if something got received by UART
