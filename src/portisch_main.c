@@ -21,6 +21,8 @@
 // type definitions
 #include <stdint.h>
 
+// FIXME: UART_LOGGING_ENABLED should probably only be used on EFM8 family
+//        because it is to cumbersome on the OB38S003 with software UART
 #if defined(UART_LOGGING_ENABLED)
 
     // for printf_tiny()
@@ -741,7 +743,7 @@ void main (void)
     startup_blink();
 
 
-#if defined(UART_LOGGING_ENABLED)
+#if defined(UART_LOGGING_ENABLED) && defined(TARGET_MCU_EFM8BB52)
 
     // DEBUG: requires code and memory space, which is in short supply
     // so we would only be able to and/or want to include on larger microcontrollers

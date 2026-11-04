@@ -11,18 +11,19 @@
 
 // use separate defines to avoid any need for bit manipulation for speed
 
-//hex(0xFF - (10*10^-6)/(1/16000000)) = 0x5F
-#define TIMER0_RELOAD_10MICROS 0x5F
+// 0x100 becaue timer triggers on overflow (0xFF -> 0x00)
+//hex(0x100 - (10*10^-6)/(1/16000000)) = 0x60
+#define TIMER0_RELOAD_10MICROS 0x60
 
-//hex(0xFF - (1*10^-3)/(1/(16000000/96))) = 0x58.55555555555555555555
-#define TIMER0_RELOAD_1MILLIS 0x58
+//hex(0x100 - (1*10^-3)/(1/(16000000/96))) = 0x59.55
+#define TIMER0_RELOAD_1MILLIS 0x59
 
 // we need to use the prescaler to allow both microsecond and millisecond timings
-//hex(0xFF - (10*10^-6)/(1/16000000)) = 0x5F
-#define TIMER1_RELOAD_10MICROS 0x5F
+//hex(0x100 - (10*10^-6)/(1/16000000)) = 0x60
+#define TIMER1_RELOAD_10MICROS 0x60
 
-//hex(0xFF - (1*10^-3)/(1/(16000000/96))) = 0x58.55555555555555555555
-#define TIMER1_RELOAD_1MILLIS 0x58
+//hex(0x100 - (1*10^-3)/(1/(16000000/96))) = 0x59.55
+#define TIMER1_RELOAD_1MILLIS 0x59
 
 //
 void init_first_delay_us(const uint16_t timeout);
