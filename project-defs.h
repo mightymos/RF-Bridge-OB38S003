@@ -40,6 +40,7 @@
 // for comparison of signal timings to comparator measured values
 // we would normally do this only on development boards because sonoff hardware does not break out spare pins to headers
 // we also use up code space by including debug functions
+// pulseview note: 20 M samples at 1 MHz results in about 20 seconds of total sampling time
 //#define DEBUG_PINS_ENABLED
 
 

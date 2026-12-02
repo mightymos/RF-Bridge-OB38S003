@@ -642,16 +642,28 @@ void main (void)
 	tdata_off();
 
 // defined (or commented out) in project-defs.h
+#if defined(TARGET_MCU_OB38S003) && defined(DEBUG_PINS_ENABLED)
+
+    // DEBUG:
+    // on sonoff bridge rf r2, "debug pin" is repurposed from buzzer
+    // so we do not want to manipulate the pin for debugging unless buzzer has been removed
+    debug_pin01_off();
+
+	
+#endif
+
+// defined (or commented out) in project-defs.h
 #if defined(TARGET_MCU_EFM8BB52) && defined(DEBUG_PINS_ENABLED)
 
     // DEBUG:
-    // on some boards, "debug pin" is actually buzzer
-    // so we do not want to manipulate it for debugging unless buzzer has been removed
+	// there are obviously more pins available on a development board as compared with sonoff bridge
     debug_pin01_off();
 	debug_pin02_off();
     debug_pin03_off();
 	
 #endif
+
+
     
     // FIXME: may swap use of uart0 and uart1 eventually
 	// baud rate is 19200, 8 data bits, 1 stop bit, no parity for portisch
@@ -718,7 +730,7 @@ void main (void)
 
 // defined in Makefile (or not by commenting out)
 #if defined(BUCKET_SNIFFING_INCLUDED)
-	// start sniffing be default
+	// start sniffing by default
 	// set desired sniffing type to PT2260
 	sniffing_mode = STANDARD;
 	PCA0_DoSniffing();
@@ -743,7 +755,7 @@ void main (void)
     startup_blink();
 
 
-#if defined(UART_LOGGING_ENABLED) && defined(TARGET_MCU_EFM8BB52)
+#if defined(TARGET_MCU_EFM8BB52) && defined(UART_LOGGING_ENABLED)
 
     // DEBUG: requires code and memory space, which is in short supply
     // so we would only be able to and/or want to include on larger microcontrollers

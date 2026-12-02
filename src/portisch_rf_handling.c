@@ -470,6 +470,13 @@ void capture_handler(uint16_t current_capture_value)
 		buffer_in(current_capture_value | ((uint16_t)(!pin) << 15));
         
 #if defined (TARGET_MCU_EFM8BB52) && defined(DEBUG_PINS_ENABLED)
+		// DEBUG:
+		// mirrors the rf receive signal
+        set_debug_pin01(pin);
+#endif
+
+#if defined (TARGET_MCU_OB38S003) && defined(DEBUG_PINS_ENABLED)
+		// DEBUG:
 		// mirrors the rf receive signal
         set_debug_pin01(pin);
 #endif
