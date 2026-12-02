@@ -21,6 +21,9 @@
 // FIXME: not clear why this is four as opposed to anything else
 #define BUFFER_BUCKETS_SIZE 4
 
+// units of microseconds
+#define TX_BUCKET_TIME_OFFSET 80
+
 // FIXME: add comment
 __xdata uint8_t RF_DATA[RF_DATA_BUFFERSIZE];
 
@@ -475,11 +478,12 @@ void capture_handler(uint16_t current_capture_value)
         set_debug_pin01(pin);
 #endif
 
-#if defined (TARGET_MCU_OB38S003) && defined(DEBUG_PINS_ENABLED)
-		// DEBUG:
-		// mirrors the rf receive signal
-        set_debug_pin01(pin);
-#endif
+// DEBUG: we comment this out when we are using the single debug pin output elsewhere (e.g., for transmit debuging)
+//#if defined (TARGET_MCU_OB38S003) && defined(DEBUG_PINS_ENABLED)
+//		// DEBUG:
+//		// mirrors the rf receive signal
+//        set_debug_pin01(pin);
+//#endif
 
 	}
 	else
@@ -562,6 +566,22 @@ bool SendSingleBucket(const bool high_low, uint16_t bucket_time)
     set_debug_pin02(high_low);
     
 #endif
+
+#if defined (TARGET_MCU_OB38S003) && defined(DEBUG_PINS_ENABLED)
+	// DEBUG:
+	set_debug_pin01(high_low);
+
+#endif
+
+	// portisch tracked time in increments of 10 microseconds with an interval variable
+	// we instead divide by 10 and wait for a timer overflow
+	// nevertheless portisch also subtracted out an offset for unknown reasons
+	// we subtract an offset because the divide causes inaccuracies
+	// we also avoid underflow with the check
+	if (bucket_time >= TX_BUCKET_TIME_OFFSET)
+	{
+		bucket_time -= TX_BUCKET_TIME_OFFSET;
+	}
 	
 	// FIXME: nop style delay seems to basically work (with first protocol)
 	// but bucket timings measured at receiver are inaccurate due to delay_us inaccuracy
