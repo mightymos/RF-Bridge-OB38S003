@@ -34,12 +34,18 @@
 
 
 // use hardware with a second uart as logging output (e.g., EFM8BB52)
+//
+// at one time we used to have software uart support for sonoff r2, but it becomes challenging to have enough resources
 //#define UART_LOGGING_ENABLED
 
 // used to mirror rf 433 mhz receive and transmit signals
 // for comparison of signal timings to comparator measured values
+//
 // we would normally do this only on development boards because sonoff hardware does not break out spare pins to headers
 // we also use up code space by including debug functions
+//
+// however, speaker can be removed from sonoff r2 to provide a pin header by also adding pull up resistor
+//
 // pulseview note: 20 M samples at 1 MHz results in about 20 seconds of total sampling time
 //#define DEBUG_PINS_ENABLED
 
