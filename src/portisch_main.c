@@ -22,7 +22,7 @@
 #include <stdint.h>
 
 // FIXME: UART_LOGGING_ENABLED should probably only be used on EFM8 family
-//        because it is to cumbersome on the OB38S003 with software UART
+//        because it is too cumbersome on the OB38S003 with software UART
 #if defined(UART_LOGGING_ENABLED)
 
     // for printf_tiny()
