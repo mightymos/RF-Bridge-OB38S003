@@ -50,7 +50,7 @@
 //#define DEBUG_PINS_ENABLED
 
 
-// enable reset on stack overflow
+// enable reset/printf on stack overflow
 //#define STACK_DEBUG_ENABLED
 
 #endif // _PROJECT_DEFS_H

@@ -179,7 +179,9 @@ void check_stack_canary(void)
 	if (*((volatile __idata unsigned char *)STACK_LIMIT_ADDRESS) != CANARY_VALUE)
 	{
 		// we should possibly add a reset check
-		reset_mcu();
+		//reset_mcu();
+		// FIXME:
+		printf_tiny("stack canary hit\r\n");
 	}
 }
 
@@ -795,7 +797,7 @@ void main (void)
         
 #if defined(TARGET_MCU_EFM8BB52) && defined(STACK_DEBUG_ENABLED)
 
-		// resets microcontroller if stack canary does not match value expected
+		// printf/resets microcontroller if stack canary does not match value expected
 		check_stack_canary();
 		
 		// force failure
