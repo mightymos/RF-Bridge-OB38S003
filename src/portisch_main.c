@@ -606,29 +606,29 @@ void startup_blink(void)
 
 #if defined(UART_LOGGING_ENABLED)
 
-	void check_uart_errors()
+void check_uart_errors(void)
+{
+	uint8_t errors;
+	
+	// periodically check and handle UART errors
+	errors = uart_get_errors();
+	
+	if (errors != UART_ERR_NONE)
 	{
-		uint8_t errors;
-		
-		// periodically check and handle UART errors
-		errors = uart_get_errors();
-		
-		if (errors != UART_ERR_NONE)
+		if (errors & UART_ERR_RX_OVF)
 		{
-			if (errors & UART_ERR_RX_OVF)
-			{
-				printf_tiny("\r\n[ERR: RX Overflow]\r\n");
-			}
-			if (errors & UART_ERR_FRAME)
-			{
-				printf_tiny("\r\n[ERR: Framing Error]\r\n");
-			}
-			if (errors & UART_ERR_HW_OVERRUN)
-			{
-				printf_tiny("\r\n[ERR: HW Overrun]\r\n");
-			}
+			printf_tiny("\r\n[ERR: RX Overflow]\r\n");
+		}
+		if (errors & UART_ERR_FRAME)
+		{
+			printf_tiny("\r\n[ERR: Framing Error]\r\n");
+		}
+		if (errors & UART_ERR_HW_OVERRUN)
+		{
+			printf_tiny("\r\n[ERR: HW Overrun]\r\n");
 		}
 	}
+}
 
 #endif
 

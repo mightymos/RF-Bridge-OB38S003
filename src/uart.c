@@ -63,12 +63,12 @@
 //-----------------------------------------------------------------------------
 // Global Variables
 //-----------------------------------------------------------------------------
-__xdata volatile uint8_t rxBuffer[UART_RX_BUFFER_SIZE];
+__xdata volatile uint8_t rxBuffer[RX_BUFFER_SIZE];
 __xdata static volatile uint8_t rxHead = 0;
 __xdata static volatile uint8_t rxTail = 0;
 
 
-__xdata volatile uint8_t txBuffer[UART_TX_BUFFER_SIZE];
+__xdata volatile uint8_t txBuffer[TX_BUFFER_SIZE];
 __xdata static volatile uint8_t txHead = 0;
 __xdata static volatile uint8_t txTail = 0;
 
@@ -119,7 +119,7 @@ void uart_write(const uint8_t value)
 // void init_serial_interrupt(void) which sets the same flag
 void uart_init_tx_polling(void)
 {
-  TI = 1;
+	TI = 1;
 }
 
 //=========================================================
@@ -132,10 +132,15 @@ void uart_isr(void) __interrupt (UART0_VECTOR)
 void uart_isr(void) __interrupt (UART0_IRQn)
 #endif
 {
+	uint8_t nextHead;
+	uint8_t dataByte;
+	
     // FIXME: not sure if it is a good idea to clear both flags together
     // FIXME: need to define bit mask if we want to clear sfr this way
     // buffer and clear flags immediately so we don't miss an interrupt while processing
     const uint8_t flags = SCON & (0x01 | 0x02);
+	
+	// clear flags
     SCON &= ~flags;
     
     // FIXME: this approach may be more portable because register address is not the same as a bit mask
@@ -147,15 +152,33 @@ void uart_isr(void) __interrupt (UART0_IRQn)
 
     // receiving byte
     if (flags & 0x01)
-    {        
-        // store received data in buffer
-        rxBuffer[rxHead] = SBUF;
-        rxHead++;
+    {
+		nextHead = (rxHead + 1) & RX_MASK;
+		
+		// FIXME: use HAL instead?
+		//if (!RB8)
+		if (!(SCON & 0x04))
+		{
+			uartErrors |= UART_ERR_FRAME;
+		}
+		
+        dataByte = SBUF;
+		// RI = 0;
 
-        // set to beginning of buffer if end is reached
-        if (rxHead == UART_RX_BUFFER_SIZE)
-        {
-            rxHead = 0;
+        // check if RI got set again immediately (indicates severe ISR latency)
+		// if (RI)
+        if (SCON & 0x01)
+		{
+            uartErrors |= UART_ERR_HW_OVERRUN;
+        }
+
+        // store byte if ring buffer has space
+        if (nextHead != rxTail) {
+            rxBuffer[rxHead] = dataByte;
+            rxHead = nextHead;
+        } else {
+            // ring buffer full: set overflow flag and drop newest byte
+            uartErrors |= UART_ERR_RX_OVF;
         }
 
     }
@@ -175,7 +198,7 @@ void uart_isr(void) __interrupt (UART0_IRQn)
         }
 
         // handle wrap around
-        if (txTail == UART_TX_BUFFER_SIZE)
+        if (txTail == TX_BUFFER_SIZE)
         {
             txTail = 0;
         }
@@ -222,7 +245,7 @@ unsigned int uart_getc(void)
     rxTail++;
 
     // FIXME: we do this wrap around check before the array access in putc(), does it matter?
-    if (rxTail == UART_RX_BUFFER_SIZE)
+    if (rxTail == RX_BUFFER_SIZE)
     {
         rxTail = 0;
     }
@@ -242,7 +265,7 @@ unsigned int uart_getc(void)
 //************************************************************************
 void uart_putc(const uint8_t txdata)
 {
-    if (txHead == UART_TX_BUFFER_SIZE)
+    if (txHead == TX_BUFFER_SIZE)
     {
         txHead = 0;
     }
@@ -255,7 +278,7 @@ void uart_putc(const uint8_t txdata)
     
 #if defined(UART_LOGGING_ENABLED)
 
-    if (UART_Buffer_Write_Len >= UART_TX_BUFFER_SIZE)
+    if (UART_Buffer_Write_Len >= TX_BUFFER_SIZE)
     {
         printf_tiny("uart tx buffer overflow\r\n");
     }

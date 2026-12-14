@@ -13,8 +13,10 @@
 
 // FIXME: explain choice of size
 // portisch allocated TX=64 and RX=32
-#define UART_RX_BUFFER_SIZE 32
-#define UART_TX_BUFFER_SIZE	32
+#define RX_BUFFER_SIZE 32
+#define TX_BUFFER_SIZE 32
+#define RX_MASK (RX_BUFFER_SIZE - 1)
+#define TX_MASK (TX_BUFFER_SIZE - 1)
 
 
 // high byte error return code of uart_getc()
