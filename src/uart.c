@@ -4,7 +4,15 @@
  *      Author: Jonathan Armstrong
  */
 
+#include "project-defs.h"
 #include "hal.h"
+
+#if defined(UART_LOGGING_ENABLED)
+
+    // for printf_tiny()
+    #include <stdio.h>
+
+#endif
 
 #if defined(TARGET_MCU_OB38S003)
     // for access to SBUF definition
@@ -55,13 +63,17 @@
 //-----------------------------------------------------------------------------
 // Global Variables
 //-----------------------------------------------------------------------------
-__xdata volatile uint8_t UART_RX_Buffer[UART_RX_BUFFER_SIZE];
-__xdata volatile uint8_t UART_TX_Buffer[UART_TX_BUFFER_SIZE];
+__xdata volatile uint8_t rxBuffer[UART_RX_BUFFER_SIZE];
+__xdata static volatile uint8_t rxHead = 0;
+__xdata static volatile uint8_t rxTail = 0;
 
-__xdata static volatile uint8_t UART_RX_Buffer_Position = 0;
-__xdata static volatile uint8_t UART_TX_Buffer_Position = 0;
-__xdata static volatile uint8_t UART_Buffer_Read_Position = 0;
-__xdata static volatile uint8_t UART_Buffer_Write_Position = 0;
+
+__xdata volatile uint8_t txBuffer[UART_TX_BUFFER_SIZE];
+__xdata static volatile uint8_t txHead = 0;
+__xdata static volatile uint8_t txTail = 0;
+
+
+
 __xdata static volatile uint8_t UART_Buffer_Write_Len = 0;
 
 //__xdata static volatile uint8_t lastRxError;
@@ -69,11 +81,34 @@ __xdata static volatile uint8_t UART_Buffer_Write_Len = 0;
 // prefer to avoid storing in external ram to take advantage of bit addressable internal ram
 static volatile bool gTXFinished = true;
 
+//
+static volatile uint8_t uartErrors = UART_ERR_NONE;
+
 //-----------------------------------------------------------------------------
 // UART ISR Callbacks
 //-----------------------------------------------------------------------------
 // removed to save code space
 
+#if defined(UART_LOGGING_ENABLED)
+
+// Returns current error flags and clears them atomically
+uint8_t uart_get_errors(void)
+{
+    uint8_t err;
+	
+	// ES = 0
+    disable_serial_interrupt();
+	
+    err = uartErrors;
+    uartErrors = UART_ERR_NONE;
+	
+    //ES = 1;
+	enable_serial_interrupt();
+	
+    return err;
+}
+
+#endif
 
 void uart_write(const uint8_t value)
 {
@@ -114,23 +149,14 @@ void uart_isr(void) __interrupt (UART0_IRQn)
     if (flags & 0x01)
     {        
         // store received data in buffer
-        UART_RX_Buffer[UART_RX_Buffer_Position] = SBUF;
-        UART_RX_Buffer_Position++;
+        rxBuffer[rxHead] = SBUF;
+        rxHead++;
 
         // set to beginning of buffer if end is reached
-        if (UART_RX_Buffer_Position == UART_RX_BUFFER_SIZE)
+        if (rxHead == UART_RX_BUFFER_SIZE)
         {
-            UART_RX_Buffer_Position = 0;
+            rxHead = 0;
         }
-        
-#if defined(UART_LOGGING_ENABLED)
-        // if the "pointers" are equal after incrementing we caught up to the start of and overwrote the buffer
-        if (UART_RX_Buffer_Position == UART_TX_Buffer_Position)
-        {
-            // DEBUG:
-            printf_tiny("uart rx overwrote\r\n");
-        }
-#endif
 
     }
 
@@ -139,8 +165,8 @@ void uart_isr(void) __interrupt (UART0_IRQn)
     {
         if (UART_Buffer_Write_Len > 0)
         {
-            uart_write(UART_TX_Buffer[UART_Buffer_Write_Position]);
-            UART_Buffer_Write_Position++;
+            uart_write(txBuffer[txTail]);
+            txTail++;
             UART_Buffer_Write_Len--;
             
             gTXFinished = false;
@@ -149,9 +175,9 @@ void uart_isr(void) __interrupt (UART0_IRQn)
         }
 
         // handle wrap around
-        if (UART_Buffer_Write_Position == UART_TX_BUFFER_SIZE)
+        if (txTail == UART_TX_BUFFER_SIZE)
         {
-            UART_Buffer_Write_Position = 0;
+            txTail = 0;
         }
     }
 }
@@ -185,20 +211,20 @@ unsigned int uart_getc(void)
 {
     unsigned int rxdata;
 
-    if ( UART_Buffer_Read_Position == UART_RX_Buffer_Position )
+    if ( rxTail == rxHead )
     {
         // no data available
         return UART_NO_DATA;
     }
 
     // get data from receive buffer
-    rxdata = UART_RX_Buffer[UART_Buffer_Read_Position];
-    UART_Buffer_Read_Position++;
+    rxdata = rxBuffer[rxTail];
+    rxTail++;
 
     // FIXME: we do this wrap around check before the array access in putc(), does it matter?
-    if (UART_Buffer_Read_Position == UART_RX_BUFFER_SIZE)
+    if (rxTail == UART_RX_BUFFER_SIZE)
     {
-        UART_Buffer_Read_Position = 0;
+        rxTail = 0;
     }
 
     // FIXME: can not see where lastRxError is ever set?
@@ -216,14 +242,15 @@ unsigned int uart_getc(void)
 //************************************************************************
 void uart_putc(const uint8_t txdata)
 {
-    if (UART_TX_Buffer_Position == UART_TX_BUFFER_SIZE)
+    if (txHead == UART_TX_BUFFER_SIZE)
     {
-        UART_TX_Buffer_Position = 0;
+        txHead = 0;
     }
 
-    UART_TX_Buffer[UART_TX_Buffer_Position] = txdata;
+    txBuffer[txHead] = txdata;
     
-    UART_TX_Buffer_Position++;
+    txHead++;
+	
     UART_Buffer_Write_Len++;
     
 #if defined(UART_LOGGING_ENABLED)

@@ -138,6 +138,10 @@ bool blockReadingUART = false;
     #error Please define TARGET_MCU in makefile
 #endif
 
+#if defined(TARGET_MCU_OB38S003) && defined(UART_LOGGING_ENABLED)
+	#error Select another controller in Makefile that supports printf() (i.e., provides two UARTs). Software UART support is not used at this time.
+#endif
+
 #if 0
 
 //-----------------------------------------------------------------------------
@@ -600,6 +604,34 @@ void startup_blink(void)
 #endif
 
 
+#if defined(UART_LOGGING_ENABLED)
+
+	void check_uart_errors()
+	{
+		uint8_t errors;
+		
+		// periodically check and handle UART errors
+		errors = uart_get_errors();
+		
+		if (errors != UART_ERR_NONE)
+		{
+			if (errors & UART_ERR_RX_OVF)
+			{
+				printf_tiny("\r\n[ERR: RX Overflow]\r\n");
+			}
+			if (errors & UART_ERR_FRAME)
+			{
+				printf_tiny("\r\n[ERR: Framing Error]\r\n");
+			}
+			if (errors & UART_ERR_HW_OVERRUN)
+			{
+				printf_tiny("\r\n[ERR: HW Overrun]\r\n");
+			}
+		}
+	}
+
+#endif
+
 //-----------------------------------------------------------------------------
 // main() Routine
 // ----------------------------------------------------------------------------
@@ -613,6 +645,7 @@ void main (void)
 	// 
 	unsigned int rxdata = UART_NO_DATA;
     uint8_t rxdataNoFlags;
+	
 
 	// FIXME: add comment
     uint16_t bucket = 0;
@@ -818,7 +851,11 @@ void main (void)
         
 #endif
         
-        
+#if defined(UART_LOGGING_ENABLED)
+	
+		check_uart_errors();
+		
+#endif
 
 #if 1
         // check if serial transmit buffer is empty
