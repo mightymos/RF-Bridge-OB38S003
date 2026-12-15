@@ -30,10 +30,12 @@
     // FIXME: calculate how many bytes we really need
     // FIXME: this is as many as we can squeeze out for now
     #define RF_DATA_BUFFERSIZE 112
+	#define RF_MASK (RF_DATA_BUFFERSIZE - 1)
     // on the EFM8BB52 dev kit we have lots of RAM
     //#define RF_DATA_BUFFERSIZE 160
 #else
     #define RF_DATA_BUFFERSIZE 64
+	#define RF_MASK (RF_DATA_BUFFERSIZE - 1)
 #endif
 
 typedef enum

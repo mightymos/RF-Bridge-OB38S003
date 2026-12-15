@@ -51,6 +51,6 @@
 
 
 // enable reset/printf on stack overflow
-//#define STACK_DEBUG_ENABLED
+#define STACK_DEBUG_ENABLED
 
 #endif // _PROJECT_DEFS_H
