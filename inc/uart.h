@@ -14,22 +14,9 @@
 // FIXME: explain choice of size
 // portisch allocated TX=64 and RX=32
 #define RX_BUFFER_SIZE 32
-#define TX_BUFFER_SIZE 32
+#define TX_BUFFER_SIZE 64
 #define RX_MASK (RX_BUFFER_SIZE - 1)
 #define TX_MASK (TX_BUFFER_SIZE - 1)
-
-
-// high byte error return code of uart_getc()
-// Framing Error by UART
-#define UART_FRAME_ERROR      0x1000
-// Overrun condition by UART
-#define UART_OVERRUN_ERROR    0x0800
-// Parity Error by UART
-#define UART_PARITY_ERROR     0x0400
-// receive ringbuffer overflow
-#define UART_BUFFER_OVERFLOW  0x0200
-// no receive data available
-#define UART_NO_DATA          0x0100
 
 
 // Error Flag Bitmasks
@@ -44,12 +31,12 @@
 //-----------------------------------------------------------------------------
 
 // public prototypes
-extern void uart_init_tx_polling(void);
-extern bool is_uart_tx_finished(void);
-extern bool is_uart_tx_buffer_empty(void);
-extern unsigned int uart_getc(void);
-extern void uart_putc(const uint8_t txdata);
-extern void uart_write(const uint8_t value);
+//extern void uart_init_tx_polling(void);
+//extern bool is_uart_tx_finished(void);
+//extern bool is_uart_tx_buffer_empty(void);
+extern bool uart_getc(uint8_t *outByte);
+extern bool uart_putc(const uint8_t txdata);
+//extern void uart_write(const uint8_t value);
 extern void uart_put_command(const uint8_t command);
 
 extern uint8_t uart_get_errors(void);

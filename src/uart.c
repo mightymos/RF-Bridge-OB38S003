@@ -74,12 +74,11 @@ __xdata static volatile uint8_t txTail = 0;
 
 
 
-__xdata static volatile uint8_t UART_Buffer_Write_Len = 0;
+//__xdata static volatile uint8_t UART_Buffer_Write_Len = 0;
 
 //__xdata static volatile uint8_t lastRxError;
 
-// prefer to avoid storing in external ram to take advantage of bit addressable internal ram
-static volatile bool gTXFinished = true;
+static volatile __bit txBusy = false;
 
 //
 static volatile uint8_t uartErrors = UART_ERR_NONE;
@@ -110,17 +109,17 @@ uint8_t uart_get_errors(void)
 
 #endif
 
-void uart_write(const uint8_t value)
-{
-    SBUF = value;
-}
+//void uart_write(const uint8_t value)
+//{
+//    SBUF = value;
+//}
 
 // FIXME: this could probably be replaced with call to
 // void init_serial_interrupt(void) which sets the same flag
-void uart_init_tx_polling(void)
-{
-	TI = 1;
-}
+//void uart_init_tx_polling(void)
+//{
+//	TI = 1;
+//}
 
 //=========================================================
 //=========================================================
@@ -186,21 +185,15 @@ void uart_isr(void) __interrupt (UART0_IRQn)
     // transmit byte
     if (flags & 0x02)
     {
-        if (UART_Buffer_Write_Len > 0)
-        {
-            uart_write(txBuffer[txTail]);
-            txTail++;
-            UART_Buffer_Write_Len--;
-            
-            gTXFinished = false;
-        } else {
-            gTXFinished = true;
-        }
+		// UART_BUFFER_Write_Len??
+        //TI = 0; // Clear Transmit Interrupt flag
 
-        // handle wrap around
-        if (txTail == TX_BUFFER_SIZE)
-        {
-            txTail = 0;
+        if (txHead != txTail) {
+            SBUF = txBuffer[txTail];
+            txTail = (txTail + 1) & TX_MASK;
+        } else {
+			// buffer empty, transmitter is now idle
+            txBusy = false;
         }
     }
 }
@@ -208,83 +201,73 @@ void uart_isr(void) __interrupt (UART0_IRQn)
 
 // we avoid the wait until finished loop of original portisch
 // but can achieve the same behavior with calling functions
-bool is_uart_tx_finished(void)
-{
-    return gTXFinished;
-}
+//bool is_uart_tx_finished(void)
+//{
+//    return !txBusy;
+//}
 
-bool is_uart_tx_buffer_empty(void)
-{    
-    if ( UART_Buffer_Write_Len > 0 )
-    {
-        return false;
-    }
-    
-    return true;
-}
+//bool is_uart_tx_buffer_empty(void)
+//{    
+//    if ( UART_Buffer_Write_Len > 0 )
+//    {
+//        return false;
+//    }
+//    
+//    return true;
+//}
 
 
 //************************************************************************
 //Function: uart_getc()
 //Purpose:  return byte from ringbuffer
-//Returns:  lower byte:  received byte from ringbuffer
-//          higher byte: last receive error
+//Returns:  byte available (true) or buffer empty (false)
 //************************************************************************
-unsigned int uart_getc(void)
+// safe RX read: Returns true and populates *outByte if data was available
+bool uart_getc(uint8_t *outByte)
 {
-    unsigned int rxdata;
-
-    if ( rxTail == rxHead )
-    {
-        // no data available
-        return UART_NO_DATA;
+    if (rxHead == rxTail)
+	{
+		// buffer empty
+        return false;
     }
-
-    // get data from receive buffer
-    rxdata = rxBuffer[rxTail];
-    rxTail++;
-
-    // FIXME: we do this wrap around check before the array access in putc(), does it matter?
-    if (rxTail == RX_BUFFER_SIZE)
-    {
-        rxTail = 0;
-    }
-
-    // FIXME: can not see where lastRxError is ever set?
-    //rxdata |= (lastRxError << 8);
-    //lastRxError = 0;
+	
+    *outByte = rxBuffer[rxTail];
     
-    return rxdata;
+	rxTail = (rxTail + 1) & RX_MASK;
+    
+	return true;
 }
 
-//************************************************************************
-//Function: uart_putc()
-//Purpose:  write byte to ringbuffer for transmitting via UART
-//Input:    byte to be transmitted
-//Returns:  none
-//************************************************************************
-void uart_putc(const uint8_t txdata)
+// non-blocking TX: Returns false if TX buffer is full
+bool uart_putc(const uint8_t txdata)
 {
-    if (txHead == TX_BUFFER_SIZE)
-    {
-        txHead = 0;
+    uint8_t nextHead = (txHead + 1) & TX_MASK;
+
+    if (nextHead == txTail)
+	{
+		// TX buffer full
+        return false;
     }
 
     txBuffer[txHead] = txdata;
-    
-    txHead++;
-	
-    UART_Buffer_Write_Len++;
-    
-#if defined(UART_LOGGING_ENABLED)
+    txHead = nextHead;
 
-    if (UART_Buffer_Write_Len >= TX_BUFFER_SIZE)
-    {
-        printf_tiny("uart tx buffer overflow\r\n");
+    // Critical section: Kick off TX if idle
+	//ES = 0
+    disable_serial_interrupt();
+	
+    if (!txBusy)
+	{
+        txBusy = true;
+		
+		// force ISR entry to load SBUF
+        TI = 1;
     }
-    
-#endif
-    
+	
+    //ES = 1
+	enable_serial_interrupt();
+
+    return true;
 }
 
 void uart_put_command(const uint8_t command)

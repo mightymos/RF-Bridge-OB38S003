@@ -643,8 +643,10 @@ void main (void)
 	//const uint16_t startupDelay = 3000;
 
 	// 
-	unsigned int rxdata = UART_NO_DATA;
-    uint8_t rxdataNoFlags;
+	uint8_t rxByte;
+    //uint8_t rxdataNoFlags;
+	
+	bool byteAvailable = false;
 	
 
 	// FIXME: add comment
@@ -844,35 +846,32 @@ void main (void)
 		// only read data from uart if idle
 		if (!blockReadingUART)
         {
-			rxdata = uart_getc();
-		} else {
-			rxdata = UART_NO_DATA;
-        }
+			byteAvailable = uart_getc(&rxByte);
+		}
         
 #endif
-        
+       
 #if defined(UART_LOGGING_ENABLED)
 	
 		check_uart_errors();
 		
 #endif
 
-#if 1
-        // check if serial transmit buffer is empty
-        if(!is_uart_tx_buffer_empty())
-        {
-            if (is_uart_tx_finished())
-            {
-                // if not empty, set TI, which triggers interrupt to actually transmit
-                uart_init_tx_polling();
-            }
-        }
-        
-#endif
+//#if 0
+//        // check if serial transmit buffer is empty
+//        if(!is_uart_tx_buffer_empty())
+//        {
+//            if (is_uart_tx_finished())
+//            {
+//                // if not empty, set TI, which triggers interrupt to actually transmit
+//                uart_init_tx_polling();
+//            }
+//        }
+//        
+//#endif
 
 
-
-		if (rxdata == UART_NO_DATA)
+		if (!byteAvailable)
 		{
 
 			// FIXME: the magic numbers make this difficult to understand
@@ -900,8 +899,8 @@ void main (void)
 		{
             // we save code space by passing byte instead of an integer
             // and avoiding repeated masking
-            rxdataNoFlags = rxdata & 0xFF;
-            uart_state_machine(rxdataNoFlags);
+            //rxdataNoFlags = rxdata & 0xFF;
+            uart_state_machine(rxByte);
 		}
 
 		/*------------------------------------------
