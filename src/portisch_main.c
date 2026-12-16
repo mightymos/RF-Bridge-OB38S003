@@ -201,9 +201,9 @@ void force_stack_canary_failure(void)
 // perform standard decoding, code sniffing, and transmission, etc. as per this byte format:
 // https://github.com/Portisch/RF-Bridge-EFM8BB1/wiki
 //void uart_state_machine(const unsigned int rxdata)
-void uart_state_machine(const uint8_t rxdataNoFlags)
+void uart_state_machine(const uint8_t rxdata)
 {
-	// tracks which byte we are currently receiving from uart
+	// tracks which byte in the sequence we are currently receiving from uart
 	static uint8_t position = 0;
 
 	// state machine for UART
@@ -211,7 +211,7 @@ void uart_state_machine(const uint8_t rxdataNoFlags)
 	{
 		// check if start sequence got received
 		case IDLE:
-			if (rxdataNoFlags == RF_CODE_START)
+			if (rxdata == RF_CODE_START)
             {
 				uart_state = SYNC_INIT;
             }
@@ -219,7 +219,7 @@ void uart_state_machine(const uint8_t rxdataNoFlags)
 
 		// sync byte got received, read command
 		case SYNC_INIT:
-			uart_command = rxdataNoFlags;
+			uart_command = rxdata;
 			uart_state = SYNC_FINISH;
 
 			// check if some data needs to be received
@@ -327,7 +327,7 @@ void uart_state_machine(const uint8_t rxdataNoFlags)
 		// Receiving UART data length
 		case RECEIVE_LENGTH:
 			position = 0;
-			packetLength = rxdataNoFlags;
+			packetLength = rxdata;
 			if (packetLength > 0)
 			{
 				// we share a buffer for measuring timings with uart data
@@ -342,9 +342,10 @@ void uart_state_machine(const uint8_t rxdataNoFlags)
 
 		// Receiving UART data
 		case RECEIVING:
-			RF_DATA[position] = rxdataNoFlags;
+			//
+			RF_DATA[position] = rxdata;
 
-			
+			//
 			position++;
 
 			// if we have reached expected packet length, then look for finish byte next
@@ -353,19 +354,15 @@ void uart_state_machine(const uint8_t rxdataNoFlags)
 				uart_state = SYNC_FINISH;
 			} else if (position >= RF_DATA_BUFFERSIZE)
 			{
-                // FIXME: handle overflow so that decoding resumes working
+                // for 0xB0 advanced transmit, packet length is number of buckets, bucket[x] lengths, data, and end byte
                 packetLength = RF_DATA_BUFFERSIZE;
                 uart_state = SYNC_FINISH;
-                
-#if defined(UART_LOGGING_ENABLED)
-                printf_tiny("RF_DATA[] = 0x%x overflow\r\n", rxdataNoFlags);
-#endif
 			}
 			break;
 
 		// wait and check for UART_SYNC_END
 		case SYNC_FINISH:
-			if (rxdataNoFlags == RF_CODE_STOP)
+			if (rxdata == RF_CODE_STOP)
 			{
 				uart_state = IDLE;
                 
