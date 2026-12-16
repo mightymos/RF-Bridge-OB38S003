@@ -894,9 +894,7 @@ void main (void)
 		}
 		else
 		{
-            // we save code space by passing byte instead of an integer
-            // and avoiding repeated masking
-            //rxdataNoFlags = rxdata & 0xFF;
+            //
             uart_state_machine(rxByte);
 		}
 
