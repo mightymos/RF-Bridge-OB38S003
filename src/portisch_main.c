@@ -352,11 +352,21 @@ void uart_state_machine(const uint8_t rxdata)
 			if (position == packetLength)
 			{
 				uart_state = SYNC_FINISH;
-			} else if (position >= RF_DATA_BUFFERSIZE)
-			{
+				
+#if defined(UART_LOGGING_ENABLED)
+				// DEBUG:
+				printf_tiny("uart_state = SYNC_FINISH\r\n");
+#endif
+
+			} else if (position >= RF_DATA_BUFFERSIZE) {
                 // for 0xB0 advanced transmit, packet length is number of buckets, bucket[x] lengths, data, and end byte
                 packetLength = RF_DATA_BUFFERSIZE;
                 uart_state = SYNC_FINISH;
+				
+#if defined(UART_LOGGING_ENABLED)
+				// DEBUG:
+				printf_tiny("uart rx overflow\r\n");
+#endif
 			}
 			break;
 
@@ -873,7 +883,15 @@ void main (void)
 					uart_command = NONE;
                     
 #if defined(UART_LOGGING_ENABLED)
+					uint16_t delay = 3000;
                     printf_tiny("uart idle reset\r\n");
+                    printf_tiny("uart_state  : %d\r\n", uart_state);
+                    printf_tiny("uart_command: %d\r\n", uart_command);
+					printf_tiny("delay [%d] secs\r\n", delay);
+					
+					// FIXME: delay just so we can see the output
+					init_second_delay_ms(delay);
+					wait_second_delay_finished();
 #endif
 				}
 			}
@@ -1034,7 +1052,20 @@ void main (void)
                 
 				// only do the job if all data got received by UART
 				if (uart_state != IDLE)
+				{
 					break;
+				}
+				
+#if defined(UART_LOGGING_ENABLED)
+
+				// DEBUG:
+				if (uart_state == IDLE)
+				{
+                    printf_tiny("uart_state  : %d\r\n", uart_state);
+                    printf_tiny("uart_command: %d\r\n", uart_command);
+				}
+				
+#endif
 
 				// if statement allows repeat transmissions
                 // and pass in the type of transmission to the state machine (e.g. 0xA5 by timing, 0xA8 by protocol, or 0xB0 by sniffed bucket timing)
