@@ -167,33 +167,33 @@ unsigned char __sdcc_external_startup(void)
 
 #if defined(TARGET_MCU_EFM8BB52) && defined(STACK_DEBUG_ENABLED)
 
-// believe the stack is placed after RAM based on reading .map file
-#define STACK_LIMIT_ADDRESS 0xFF
-#define CANARY_VALUE        0xAA
-	
-void init_stack_canary(void)
-{
-	// set uppper address to canary value
-	*((volatile __idata unsigned char *)STACK_LIMIT_ADDRESS) = CANARY_VALUE;
-}
-
-void check_stack_canary(void)
-{
-	// periodically check
-	if (*((volatile __idata unsigned char *)STACK_LIMIT_ADDRESS) != CANARY_VALUE)
+	// believe the stack is placed after RAM based on reading .map file
+	#define STACK_LIMIT_ADDRESS 0xFF
+	#define CANARY_VALUE        0xAA
+		
+	void init_stack_canary(void)
 	{
-		// we should possibly add a reset check
-		//reset_mcu();
-		// FIXME:
-		printf_tiny("stack canary hit\r\n");
+		// set uppper address to canary value
+		*((volatile __idata unsigned char *)STACK_LIMIT_ADDRESS) = CANARY_VALUE;
 	}
-}
 
-void force_stack_canary_failure(void)
-{
-	// set uppper address to canary value
-	*((volatile __idata unsigned char *)STACK_LIMIT_ADDRESS) = 0x00;
-}
+	void check_stack_canary(void)
+	{
+		// periodically check
+		if (*((volatile __idata unsigned char *)STACK_LIMIT_ADDRESS) != CANARY_VALUE)
+		{
+			// we should possibly add a reset check
+			//reset_mcu();
+			// FIXME:
+			printf_tiny("stack canary hit\r\n");
+		}
+	}
+
+	void force_stack_canary_failure(void)
+	{
+		// set uppper address to canary value
+		*((volatile __idata unsigned char *)STACK_LIMIT_ADDRESS) = 0x00;
+	}
 
 #endif
 
@@ -603,29 +603,29 @@ void startup_blink(void)
 
 #if defined(UART_LOGGING_ENABLED)
 
-void check_uart_errors(void)
-{
-	uint8_t errors;
-	
-	// periodically check and handle UART errors
-	errors = uart_get_errors();
-	
-	if (errors != UART_ERR_NONE)
+	void check_uart_errors(void)
 	{
-		if (errors & UART_ERR_RX_OVF)
+		uint8_t errors;
+		
+		// periodically check and handle UART errors
+		errors = uart_get_errors();
+		
+		if (errors != UART_ERR_NONE)
 		{
-			printf_tiny("\r\n[ERR: RX Overflow]\r\n");
-		}
-		if (errors & UART_ERR_FRAME)
-		{
-			printf_tiny("\r\n[ERR: Framing Error]\r\n");
-		}
-		if (errors & UART_ERR_HW_OVERRUN)
-		{
-			printf_tiny("\r\n[ERR: HW Overrun]\r\n");
+			if (errors & UART_ERR_RX_OVF)
+			{
+				printf_tiny("\r\n[ERR: RX Overflow]\r\n");
+			}
+			if (errors & UART_ERR_FRAME)
+			{
+				printf_tiny("\r\n[ERR: Framing Error]\r\n");
+			}
+			if (errors & UART_ERR_HW_OVERRUN)
+			{
+				printf_tiny("\r\n[ERR: HW Overrun]\r\n");
+			}
 		}
 	}
-}
 
 #endif
 
