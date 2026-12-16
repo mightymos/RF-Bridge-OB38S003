@@ -881,6 +881,19 @@ void main (void)
 					idleResetCount = 0;
 					uart_state = IDLE;
 					uart_command = NONE;
+					
+#if 1
+					// FIXME: this fixes the freeze if we receive too large an 0xB1 command
+					// but need to consider correctness
+					sniffing_mode = STANDARD;
+					PCA0_DoSniffing();
+
+					// FIXME: double check if this comment is accurate
+					// basically chooses between standard (i.e., three buckets) and advanced output (i.e. up to seven buckets)
+					uart_command          = RF_CODE_RFIN;
+					last_sniffing_command = RF_CODE_RFIN;
+					
+#endif
                     
 #if defined(UART_LOGGING_ENABLED)
 					uint16_t delay = 3000;
