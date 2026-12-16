@@ -854,20 +854,6 @@ void main (void)
 		
 #endif
 
-//#if 0
-//        // check if serial transmit buffer is empty
-//        if(!is_uart_tx_buffer_empty())
-//        {
-//            if (is_uart_tx_finished())
-//            {
-//                // if not empty, set TI, which triggers interrupt to actually transmit
-//                uart_init_tx_polling();
-//            }
-//        }
-//        
-//#endif
-
-
 		if (!byteAvailable)
 		{
 
