@@ -649,10 +649,10 @@ void main (void)
 	// longer for LED
 	//const uint16_t startupDelay = 3000;
 
-	// 
+	// pass address of to getc()
 	uint8_t rxByte;
-    //uint8_t rxdataNoFlags;
 	
+	// getc() returns true if ring buffer has byte available
 	bool byteAvailable = false;
 	
 

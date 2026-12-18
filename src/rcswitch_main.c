@@ -188,8 +188,11 @@ int main (void)
     //uint32_t ticks = HEARTBEAT_THRESHOLD;
     
     
-    // upper eight bits hold error or no data flags
-    unsigned int rxdataWithFlags = UART_NO_DATA;
+	// pass address of to getc()
+	uint8_t rxByte;
+	
+	// getc() returns true if ring buffer has byte available
+	bool byteAvailable = false;
     
     // allows communication between uart state machine and radio state machine
     RF_COMMAND_T rfCommand;
@@ -349,22 +352,11 @@ int main (void)
 
         // try to get one byte from uart rx buffer
         // otherwise, the flags will indicate no data
-        rxdataWithFlags = uart_getc();
-
-     
-        // check if serial transmit buffer is empty
-        if(!is_uart_tx_buffer_empty())
-        {
-            if (is_uart_tx_finished())
-            {
-                // if not empty, set transmit interrupt flag, which triggers actual transmission
-                uart_init_tx_polling();
-            }
-        }
+        byteAvailable = uart_getc(&rxByte);
         
 
         // process serial receive data
-        rfCommand = uart_state_machine(rxdataWithFlags);
+        rfCommand = uart_state_machine(rxByte, byteAvailable);
         
         
         // it seems better to separate the state machine for the radio and uart

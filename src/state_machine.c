@@ -38,7 +38,7 @@ uint8_t gLengthExpected = 0;
 //-----------------------------------------------------------------------------
 // Portisch generally used this type of state machine
 //-----------------------------------------------------------------------------
-RF_COMMAND_T uart_state_machine(const unsigned int rxdataWithFlags)
+RF_COMMAND_T uart_state_machine(const uint8_t rxByte, bool byteAvailable)
 {
     // FIXME: eventually an appropriate initialization value might be RF_RFIN for decoding by default
     // but right now we decode outside of state machine
@@ -56,16 +56,12 @@ RF_COMMAND_T uart_state_machine(const unsigned int rxdataWithFlags)
     __xdata RF_COMMAND_T rfCommand = NO_COMMAND;
     
     
-    // strip uart flags to leave only potential data remaining
-    // so that code is more readable below (do not need to keep remembering to AND with 0xff)
-    const uint8_t rxdata = rxdataWithFlags & 0xFF;  
-    
     // used with beep
     uint16_t delay;
     
     // if we do not receive any data over uart in a long time, we reset state machine
     // also, if we do not receive data when we check, we do not enter state machine
-    if (rxdataWithFlags == UART_NO_DATA)
+    if (byteAvailable)
     {
         if (state == IDLE)
         {
@@ -98,12 +94,12 @@ RF_COMMAND_T uart_state_machine(const unsigned int rxdataWithFlags)
         {
             // check if UART_SYNC_INIT got received
             case IDLE:
-                if (rxdata == RF_CODE_START)
+                if (rxByte == RF_CODE_START)
                 {
                     state = SYNC_INIT;
                     
                     // DEBUG: over software uart
-                    //puthex2(rxdata);
+                    //puthex2(rxByte);
                 }
                 
                 break;
@@ -112,7 +108,7 @@ RF_COMMAND_T uart_state_machine(const unsigned int rxdataWithFlags)
             case SYNC_INIT:
             
                 // FIXME: add comment
-                command = rxdata;
+                command = rxByte;
                 
                 // DEBUG
                 //puthex2(command);
@@ -182,7 +178,7 @@ RF_COMMAND_T uart_state_machine(const unsigned int rxdataWithFlags)
             // this is used for commands that have a variable length
             case RECEIVE_LENGTH:
 
-                gLengthExpected = rxdata & 0xFF;
+                gLengthExpected = rxByte & 0xFF;
                 
                 if (gLengthExpected > 0)
                 {
@@ -197,11 +193,11 @@ RF_COMMAND_T uart_state_machine(const unsigned int rxdataWithFlags)
             // receiving UART data
             case RECEIVING:
                 // actual data
-                uartPacket[position] = rxdata;
+                uartPacket[position] = rxByte;
                 position++;
 
                 // DEBUG:
-                //puthex2(rxdata);
+                //puthex2(rxByte);
                 
                 // look for expected end of packet and also avoid buffer overflow
                 if (position == gLengthExpected)
@@ -215,7 +211,7 @@ RF_COMMAND_T uart_state_machine(const unsigned int rxdataWithFlags)
                     state = SYNC_FINISH;
                     
 #if defined(UART_LOGGING_ENABLED)
-                printf_tiny("uartPacket[] = 0x%x overflow\r\n", rxdata);
+                printf_tiny("uartPacket[] = 0x%x overflow\r\n", rxByte);
 #endif
                 }
                 break;
@@ -223,10 +219,10 @@ RF_COMMAND_T uart_state_machine(const unsigned int rxdataWithFlags)
             // wait and check for UART_SYNC_END
             case SYNC_FINISH:
 
-                if (rxdata == RF_CODE_STOP)
+                if (rxByte == RF_CODE_STOP)
                 {
                     // DEBUG:
-                    //puthex2(rxdata);
+                    //puthex2(rxByte);
                     //putc('\r');
                     //putc('\n');
                     

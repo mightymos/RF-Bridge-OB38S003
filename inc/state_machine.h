@@ -22,7 +22,7 @@ typedef enum
 	RF_RFOUT_START            = 0x02
 } RF_COMMAND_T;
 
-RF_COMMAND_T uart_state_machine(const unsigned int rxdata);
+RF_COMMAND_T uart_state_machine(const uint8_t rxByte, bool byteAvailable);
 void rf_state_machine(RF_COMMAND_T command);
 
 void radio_rfin(void);
