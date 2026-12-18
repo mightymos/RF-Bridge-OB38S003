@@ -41,7 +41,8 @@ __xdata uint16_t BIT_LOW  = 0x00;
 
 __xdata rf_state_t rf_state = RF_IDLE;
 
-__xdata bool actual_byte_high_nibble = false;
+// FIXME: place in internal ram to save space and pack bits?
+__bit actual_byte_high_nibble = false;
 
 __xdata uint8_t actual_byte = 0;
 
@@ -122,7 +123,7 @@ bool CheckRFSyncBucket(uint16_t duration, uint16_t bucket)
 bool DecodeBucket(const uint8_t id, const bool high_low, const uint16_t duration, uint16_t *pulses, uint8_t* bit0, uint8_t bit0_size, uint8_t* bit1, uint8_t bit1_size, uint8_t bit_count)
 {
 	uint8_t last_bit = 0;
-    bool status_bit;
+    __bit status_bit;
     
     uint8_t index;
     uint8_t data;
@@ -287,7 +288,7 @@ bool DecodeBucket(const uint8_t id, const bool high_low, const uint16_t duration
 void HandleRFBucket(const uint16_t duration, const bool high_low)
 {
 	uint8_t i = 0;
-    bool sync_bit;
+    __bit sync_bit;
 
 	// if noise got received stop all running decodings
 	if (duration < MIN_BUCKET_LENGTH)
@@ -456,7 +457,7 @@ bool buffer_out(uint16_t* bucket)
 void capture_handler(uint16_t current_capture_value)
 {
     // makes code more readable
-	bool pin;
+	__bit pin;
     
     //FIXME: make hardware abstraction
 	//uint16_t current_capture_value = get_capture_value();
@@ -599,12 +600,12 @@ bool SendSingleBucket(const bool high_low, uint16_t bucket_time)
 void SendRFBuckets(uint16_t* buckets, uint8_t* rfdata, uint8_t data_len)
 {
 	// start transmit of the buckets with a high bucket
-	bool high_low = true;
-	bool high_low_mark = false;
+	__bit high_low = true;
+	__bit high_low_mark = false;
 	uint8_t i;
     
     // help human readability
-    bool level;
+    __bit level;
     uint16_t bucket_time;
 
 	// check first two buckets if high/low marking is included
@@ -634,7 +635,7 @@ void SendBuckets(uint16_t *pulses, uint8_t* start, uint8_t start_size, uint8_t* 
 	uint8_t actual_byte = 0;
 	uint8_t actual_bit = 0x80;
     
-    bool level;
+    __bit level;
     uint16_t bucket_time;
 
 	// transmit sync bucket(s)

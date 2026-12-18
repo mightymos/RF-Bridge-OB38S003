@@ -97,7 +97,7 @@ __xdata uint8_t tr_repeats = 0;
 
 
 // FIXME: comment on what this really does
-bool blockReadingUART = false;
+__bit blockReadingUART = false;
 
 // sdcc manual section 3.8.1 general information
 // requires interrupt definition to appear or be included in main
@@ -429,7 +429,7 @@ void uart_state_machine(const uint8_t rxdata)
 
 bool radio_tx_state_machine(const uart_command_t command)
 {
-	bool completed = false;
+	__bit completed = false;
 
 	// DEBUG:
 	//const uint16_t pulsewidths_dummy[3] = {350, 1050, 10850};
@@ -653,7 +653,7 @@ void main (void)
 	uint8_t rxByte;
 	
 	// getc() returns true if ring buffer has byte available
-	bool byteAvailable = false;
+	__bit byteAvailable = false;
 	
 
 	// FIXME: add comment
@@ -664,8 +664,8 @@ void main (void)
     uint16_t idleResetCount = 0;
 
 
-	// prefer bool type in internel ram to take advantage of bit addressable locations
-	bool result;
+	// prefer bool or __bit type to pack bits?
+	__bit result;
 
     // add comment?
     set_clock_mode();

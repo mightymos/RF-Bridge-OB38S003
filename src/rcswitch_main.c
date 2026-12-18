@@ -192,7 +192,7 @@ int main (void)
 	uint8_t rxByte;
 	
 	// getc() returns true if ring buffer has byte available
-	bool byteAvailable = false;
+	__bit byteAvailable = false;
     
     // allows communication between uart state machine and radio state machine
     RF_COMMAND_T rfCommand;
