@@ -879,32 +879,23 @@ void main (void)
 				if (idleResetCount > 30000)
 				{
 					idleResetCount = 0;
+					
+					// defaults, unless sniffing resumes next
 					uart_state = IDLE;
 					uart_command = NONE;
 					
-#if 1
-					// FIXME: this fixes the freeze if we receive too large an 0xB1 command
-					// but need to consider correctness
-					sniffing_mode = STANDARD;
+#if defined(BUCKET_SNIFFING_INCLUDED)
+					// handles the situation where an incomplete or overlong command stopped but never resumed sniffing
 					PCA0_DoSniffing();
 
-					// FIXME: double check if this comment is accurate
-					// basically chooses between standard (i.e., three buckets) and advanced output (i.e. up to seven buckets)
-					uart_command          = RF_CODE_RFIN;
-					last_sniffing_command = RF_CODE_RFIN;
-					
+					uart_command = last_sniffing_command;
+
 #endif
                     
 #if defined(UART_LOGGING_ENABLED)
-					uint16_t delay = 3000;
                     printf_tiny("uart idle reset\r\n");
                     printf_tiny("uart_state  : %d\r\n", uart_state);
                     printf_tiny("uart_command: %d\r\n", uart_command);
-					printf_tiny("delay [%d] secs\r\n", delay);
-					
-					// FIXME: delay just so we can see the output
-					init_second_delay_ms(delay);
-					wait_second_delay_finished();
 #endif
 				}
 			}
